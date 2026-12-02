@@ -262,6 +262,65 @@ test('boot runs the application and hands it the transport', async (t) => {
   t.is(refresh.graph.exports, 2, 'and an edit reaches it')
 })
 
+test('boot connects again until it reaches the server', async (t) => {
+  const server = new RefreshServer(() => app(1))
+
+  const reports = []
+
+  let attempts = 0
+
+  boot(app(1), {
+    protocol: module.protocol,
+    retry: 10,
+    attach: [(host) => host.on('error', (err, report) => reports.push(report))],
+    connect() {
+      const [a, b] = pair()
+
+      if (++attempts < 3) b.destroy(new Error('connection refused'))
+      else server.connect(a)
+
+      return b
+    }
+  })
+
+  await new Promise((resolve) => server.once('connection', resolve))
+
+  t.is(attempts, 3)
+  t.alike(
+    reports.map((report) => report.message),
+    ['connection refused'],
+    'and a failure that repeats is reported once'
+  )
+})
+
+test('what is reported while there is no connection reaches the server once there is', async (t) => {
+  const server = new RefreshServer(() => app(1))
+
+  const reports = []
+
+  server.on('report', (report) => reports.push(report.message))
+
+  let attempts = 0
+
+  boot(app(1), {
+    protocol: module.protocol,
+    retry: 10,
+    connect() {
+      const [a, b] = pair()
+
+      if (++attempts < 2) b.destroy(new Error('connection refused'))
+      else server.connect(a)
+
+      return b
+    }
+  })
+
+  await new Promise((resolve) => server.once('connection', resolve))
+  await new Promise((resolve) => setTimeout(resolve, 10))
+
+  t.alike(reports, ['connection refused'])
+})
+
 test('boot hands the host to what is attached before the graph starts', async (t) => {
   const bundle = new Bundle()
 

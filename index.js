@@ -25,6 +25,7 @@ module.exports = exports = class Refresh extends EventEmitter {
     this._loader = null
     this._main = null
     this._rpc = null
+    this._stream = null
     this._generation = 0
     this._starting = null
     this._reports = []
@@ -109,7 +110,16 @@ module.exports = exports = class Refresh extends EventEmitter {
   }
 
   connect(stream) {
+    this._stream = stream
     this._rpc = new RPC(stream, (req) => this._onrequest(req))
+
+    // What is reported while there is no connection waits for the next one.
+    stream.on('close', () => {
+      if (this._stream !== stream) return
+
+      this._stream = null
+      this._rpc = null
+    })
 
     this._rpc
       .request(command.HELLO)
@@ -266,6 +276,8 @@ module.exports = exports = class Refresh extends EventEmitter {
 
   _flush() {
     this._flushing = false
+
+    if (this._rpc === null || this._stream.destroying) return
 
     const reports = this._reports
 
