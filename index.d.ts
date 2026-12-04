@@ -61,8 +61,9 @@ interface Refresh extends EventEmitter<RefreshEvents> {
 
   /**
    * Apply an update to the bundle. Changed modules and their importers are evaluated again, up to
-   * the modules that accept the change. If no module accepts it, or a file was removed, the graph is
-   * reloaded instead. Resolves with the entry module.
+   * the modules that accept the change. If no module accepts it, a file was removed, or nothing is
+   * running after a reload that failed, the graph is reloaded instead. Resolves with the entry
+   * module.
    *
    * A module that does not compile leaves the running graph as it was. A module that throws while
    * being evaluated leaves the graph partly taken apart, and the next update continues from there.

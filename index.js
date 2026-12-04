@@ -140,7 +140,11 @@ module.exports = exports = class Refresh extends EventEmitter {
 
     this._bundle = delta.apply(this._bundle, { changed, removed })
 
-    if (this._loader === null || removed.length > 0) return this.reload()
+    // A reload that failed left nothing running, so there is no graph to
+    // patch, only one to build.
+    const stopped = this._graph === null && this._starting === null
+
+    if (this._loader === null || stopped || removed.length > 0) return this.reload()
 
     // Modules taken out by a refresh that failed are not new.
     const known = new Set(Object.keys(this._loader.cache))

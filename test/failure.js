@@ -95,6 +95,22 @@ for (const name of Object.keys(dialects)) {
     t.alike(ran(refresh), ['b', 'a'])
   })
 
+  test(`${name}: the good edit after a reload that failed runs the graph again`, async (t) => {
+    const refresh = f.host({ a: { exports: '1' } })
+
+    await refresh.start()
+
+    await t.exception.all(refresh.update(f.patch({ a: { body: 'const =' } })), /Unexpected token/)
+
+    t.is(refresh.running, false, 'the old graph let go before the new one failed')
+
+    await refresh.update(f.patch({ a: { exports: '2' } }))
+
+    t.is(refresh.running, true)
+    t.is(refresh.generation, 2, 'the edit that fixes it builds a new graph')
+    t.is(f.value(refresh), 2)
+  })
+
   test(`${name}: what a throw left is not carried into the graph that replaces it`, async (t) => {
     const refresh = f.host(graph)
 
