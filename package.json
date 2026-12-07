@@ -1,6 +1,6 @@
 {
   "name": "bare-refresh",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Refresh a running Bare application without restarting it",
   "exports": {
     "./package": "./package.json",
