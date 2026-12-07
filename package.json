@@ -65,7 +65,7 @@
     "bare-bundle": "^1.11.0",
     "bare-events": "^2.5.4",
     "bare-module": "^7.1.0",
-    "bare-rpc": "^1.3.8",
+    "bare-rpc": "^2.2.0",
     "compact-encoding": "^3.0.0"
   },
   "devDependencies": {
