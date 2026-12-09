@@ -25,6 +25,23 @@ function app(count) {
   return bundle.unmount(root)
 }
 
+function withAsset(contents) {
+  const bundle = new Bundle()
+
+  bundle.id = 'asset-' + contents
+  bundle.main = 'file:///app/index.js'
+
+  bundle.write('file:///app/index.js', "module.exports = require.asset('./icon.png')\n", {
+    imports: { './icon.png': { asset: 'file:///app/icon.png' } }
+  })
+
+  bundle.write('file:///app/icon.png', contents)
+
+  bundle.assets = ['file:///app/icon.png']
+
+  return bundle.unmount(root)
+}
+
 test('a delta carries only what changed', (t) => {
   const from = app(1)
   const to = app(2)
@@ -76,6 +93,23 @@ test('a refresh runs the application it was given', async (t) => {
   t.is(graph.exports, 1)
   t.is(refresh.generation, 1)
   t.is(refresh.data.runs, 1)
+})
+
+test('a refresh with assets writes them as files', async (t) => {
+  const fs = require('bare-fs')
+  const dir = await t.tmp()
+
+  const from = withAsset('one')
+  const refresh = new Refresh(from, { protocol: module.protocol, assets: dir })
+
+  const graph = await refresh.start()
+
+  t.ok(graph.exports.startsWith(dir), 'the asset is under the directory')
+  t.is(fs.readFileSync(graph.exports, 'utf8'), 'one')
+
+  await refresh.update(delta.diff(from, withAsset('two')))
+
+  t.is(fs.readFileSync(graph.exports, 'utf8'), 'two', 'and is written again as it changes')
 })
 
 test('a reload builds a new graph and keeps the data', async (t) => {

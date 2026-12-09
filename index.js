@@ -1,6 +1,10 @@
 const EventEmitter = require('bare-events')
 const Bundle = require('bare-bundle')
 const Module = require('bare-module')
+const fs = require('bare-fs')
+const path = require('bare-path')
+const unpack = require('bare-unpack')
+const { pathToFileURL } = require('bare-url')
 const RPC = require('bare-rpc')
 const cenc = require('compact-encoding')
 const { VERSION, command, intact, phase } = require('./lib/constants')
@@ -14,10 +18,11 @@ module.exports = exports = class Refresh extends EventEmitter {
   constructor(bundle, opts = {}) {
     super()
 
-    const { protocol = null, builtins = null, entry = 'bare:/app.bundle' } = opts
+    const { protocol = null, builtins = null, entry = 'bare:/app.bundle', assets = null } = opts
 
     this._bundle = toBundle(bundle)
     this._protocol = protocol
+    this._assets = assets
     this._builtins = builtins
     this._entry = new URL(entry)
     this._data = {}
@@ -151,7 +156,7 @@ module.exports = exports = class Refresh extends EventEmitter {
 
     if (this._pending !== null) for (const href of this._pending.invalidated) known.add(href)
 
-    const patched = this._loader.patch(this._mount(changed)).map((url) => url.href)
+    const patched = this._loader.patch(await this._mount(changed)).map((url) => url.href)
 
     // A new module has no importers yet, which propagation would read as
     // having reached the top.
@@ -192,7 +197,7 @@ module.exports = exports = class Refresh extends EventEmitter {
         imports: this._bundle.imports
       })
 
-      const mounted = this._mount(this._bundle)
+      const mounted = await this._mount(this._bundle)
 
       loader.patch(mounted)
 
@@ -222,7 +227,20 @@ module.exports = exports = class Refresh extends EventEmitter {
     }
   }
 
-  _mount(bundle) {
+  // Assets are read as files, such as by an image decoder, so with `assets`
+  // they are written there and the bundle refers to them where they are.
+  async _mount(bundle) {
+    if (this._assets !== null) {
+      bundle = await unpack(bundle, { files: false, assets: true }, (key) => {
+        const file = path.join(this._assets, key)
+
+        fs.mkdirSync(path.dirname(file), { recursive: true })
+        fs.writeFileSync(file, bundle.read(key))
+
+        return pathToFileURL(file).href
+      })
+    }
+
     return bundle.mount(this._entry.href + '/')
   }
 

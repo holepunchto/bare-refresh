@@ -16,6 +16,8 @@ declare function boot<T>(
     options?: T
     protocol?: unknown
     builtins?: Record<string, unknown> | null
+    /** Where to write the assets of the bundle, as for `Refresh`. */
+    assets?: string | null
     attach?: ((refresh: Refresh) => void)[]
     /** How long to wait before connecting again, in milliseconds. Defaults to `1000`. */
     retry?: number
