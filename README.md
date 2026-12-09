@@ -20,6 +20,12 @@ await refresh.start()
 refresh.connect(stream)
 ```
 
+The assets of the bundle are read from it, so `import.meta.asset()` returns a URL inside the bundle. Something that reads an asset as a file, such as an image decoder, needs `assets`, a directory that the host writes them to as each bundle is mounted, so that they are files there:
+
+```js
+const refresh = new Refresh(bundle, { assets: '/path/to/cache/assets' })
+```
+
 The server runs wherever the application is packed:
 
 ```js

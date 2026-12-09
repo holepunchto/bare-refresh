@@ -83,11 +83,18 @@ interface Refresh extends EventEmitter<RefreshEvents> {
 declare class Refresh {
   /**
    * Create a host for `bundle`. `protocol` and `builtins` are passed on to the module loader of
-   * every graph, and `entry` is the URL the bundle is mounted at.
+   * every graph, and `entry` is the URL the bundle is mounted at. With `assets`, the path of a
+   * directory, the assets of the bundle are written there as it's mounted, so that they are
+   * files, and the bundle refers to them there.
    */
   constructor(
     bundle: Bundle | Uint8Array,
-    opts?: { protocol?: unknown; builtins?: Record<string, unknown> | null; entry?: string | URL }
+    opts?: {
+      protocol?: unknown
+      builtins?: Record<string, unknown> | null
+      entry?: string | URL
+      assets?: string | null
+    }
   )
 
   static readonly constants: typeof constants
