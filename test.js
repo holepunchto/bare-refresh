@@ -25,21 +25,21 @@ function app(count) {
   return bundle.unmount(root)
 }
 
-function withAsset(contents) {
+function withAsset(contents, app = root, at = app) {
   const bundle = new Bundle()
 
   bundle.id = 'asset-' + contents
-  bundle.main = 'file:///app/index.js'
+  bundle.main = new URL('index.js', app).href
 
-  bundle.write('file:///app/index.js', "module.exports = require.asset('./icon.png')\n", {
-    imports: { './icon.png': { asset: 'file:///app/icon.png' } }
+  bundle.write(new URL('index.js', app).href, "module.exports = require.asset('./icon.png')\n", {
+    imports: { './icon.png': { asset: new URL('icon.png', app).href } }
   })
 
-  bundle.write('file:///app/icon.png', contents)
+  bundle.write(new URL('icon.png', app).href, contents)
 
-  bundle.assets = ['file:///app/icon.png']
+  bundle.assets = [new URL('icon.png', app).href]
 
-  return bundle.unmount(root)
+  return bundle.unmount(at)
 }
 
 test('a delta carries only what changed', (t) => {
@@ -110,6 +110,23 @@ test('a refresh with assets writes them as files', async (t) => {
   await refresh.update(delta.diff(from, withAsset('two')))
 
   t.is(fs.readFileSync(graph.exports, 'utf8'), 'two', 'and is written again as it changes')
+})
+
+test('a refresh writes an asset whose key keeps the drive of its file', async (t) => {
+  const fs = require('bare-fs')
+  const dir = await t.tmp()
+
+  // A bundle that spans drives is rooted above them, so its keys keep them.
+  const bundle = withAsset('one', new URL('file:///C:/app/'), new URL('file:///'))
+  const refresh = new Refresh(bundle, {
+    protocol: module.protocol,
+    assets: dir
+  })
+
+  const graph = await refresh.start()
+
+  t.ok(graph.exports.startsWith(dir), 'the asset is under the directory')
+  t.is(fs.readFileSync(graph.exports, 'utf8'), 'one')
 })
 
 test('a reload builds a new graph and keeps the data', async (t) => {
