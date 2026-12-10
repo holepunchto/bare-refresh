@@ -232,7 +232,9 @@ module.exports = exports = class Refresh extends EventEmitter {
   async _mount(bundle) {
     if (this._assets !== null) {
       bundle = await unpack(bundle, { files: false, assets: true }, (key) => {
-        const file = path.join(this._assets, key)
+        // A key keeps the drive of its file where the bundle spans drives, as
+        // in `/C:/app/icon.png`, and no Windows path may hold a colon there.
+        const file = path.join(this._assets, key.replace(/:/g, ''))
 
         fs.mkdirSync(path.dirname(file), { recursive: true })
         fs.writeFileSync(file, bundle.read(key))
